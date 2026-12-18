@@ -4,39 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Kopyala ve Git</title>
+<title>Devam</title>
 <style>
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f4f7; color: #1d2433; padding: 20px;
+    margin: 0; display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f4f7; padding: 24px;
   }
-  .kart { background: #fff; border-radius: 16px; padding: 28px; width: 100%; max-width: 420px;
-          box-shadow: 0 6px 24px rgba(0,0,0,.08); text-align: center; }
-  h1 { font-size: 20px; margin: 0 0 16px; }
-  .metin { background: #f2f4f7; border-radius: 10px; padding: 14px; font-size: 17px;
-           word-break: break-word; margin-bottom: 20px; white-space: pre-wrap; }
-  button { display: block; width: 100%; border: 0; border-radius: 12px; padding: 16px;
-           font-size: 17px; font-weight: 600; background: #2563eb; color: #fff; cursor: pointer; }
+  button {
+    width: 100%; max-width: 380px; border: 0; border-radius: 16px; padding: 22px;
+    font-size: 19px; font-weight: 600; background: #2563eb; color: #fff; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(37,99,235,.3); transition: background .15s;
+  }
   button:active { background: #1d4ed8; }
-  .durum { margin-top: 14px; font-size: 14px; min-height: 18px; }
+  button.tamam { background: #16a34a; box-shadow: 0 6px 20px rgba(22,163,74,.3); }
+  @media (prefers-color-scheme: dark) { body { background: #111827; } }
 </style>
 </head>
 <body>
 
-<div class="kart">
-  <h1 id="baslik">Kopyalanacak metin</h1>
-  <div class="metin" id="metinKutusu"></div>
-  <button id="kopyalaBtn">Kopyala ve devam et</button>
-  <div class="durum" id="durum"></div>
-</div>
+<button id="btn">Kopyala ve devam et</button>
 
 <script>
   // =====================================================
   //  AYARLAR: Sadece bu kısmı değiştir.
   //  Her satır bir karekod içindir.
-  //  "1" -> karekod adresi: https://KULLANICIADIN.github.io/karekod/?k=1
-  //  "2" -> karekod adresi: https://KULLANICIADIN.github.io/karekod/?k=2
+  //  "1" -> karekod adresi: https://experebs.github.io/karekod/?k=1
   // =====================================================
   const KAYITLAR = {
     "1": { metin: "00149408580@print.brother.com", link: "https://www.turkiye.gov.tr/spas-mustahaklik-sorgulama" }
@@ -47,10 +41,7 @@
   // böylece başkası bu sayfayla kendi linkine yönlendiren karekod yapamaz.
   const anahtar = new URLSearchParams(location.search).get("k");
   const kayit = Object.prototype.hasOwnProperty.call(KAYITLAR, anahtar) ? KAYITLAR[anahtar] : null;
-
-  const kutu = document.getElementById("metinKutusu");
-  const btn = document.getElementById("kopyalaBtn");
-  const durum = document.getElementById("durum");
+  const btn = document.getElementById("btn");
 
   function linkGecerli(u) {
     try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:"; }
@@ -76,16 +67,16 @@
   }
 
   if (!kayit || !linkGecerli(kayit.link)) {
-    document.getElementById("baslik").textContent = "Geçersiz karekod";
-    kutu.textContent = "Bu karekod tanınmadı.";
-    btn.style.display = "none";
+    btn.textContent = "Geçersiz karekod";
+    btn.disabled = true;
+    btn.style.background = "#9ca3af";
+    btn.style.boxShadow = "none";
   } else {
-    kutu.textContent = kayit.metin;
     btn.addEventListener("click", async () => {
-      const ok = await kopyala(kayit.metin);
-      durum.style.color = ok ? "#16a34a" : "#dc2626";
-      durum.textContent = ok ? "Kopyalandı! Yönlendiriliyorsunuz..." : "Kopyalanamadı, metni elle kopyalayın.";
-      setTimeout(() => { location.href = kayit.link; }, ok ? 700 : 2500);
+      await kopyala(kayit.metin);
+      btn.textContent = "✓ Kopyalandı";
+      btn.classList.add("tamam");
+      setTimeout(() => { location.href = kayit.link; }, 300);
     });
   }
 </script>
