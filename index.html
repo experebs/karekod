@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopyala ve Git</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #f2f4f7; color: #1d2433; padding: 20px;
+  }
+  .kart { background: #fff; border-radius: 16px; padding: 28px; width: 100%; max-width: 420px;
+          box-shadow: 0 6px 24px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .metin { background: #f2f4f7; border-radius: 10px; padding: 14px; font-size: 17px;
+           word-break: break-word; margin-bottom: 20px; white-space: pre-wrap; }
+  button, .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 16px;
+           font-size: 17px; font-weight: 600; background: #2563eb; color: #fff; cursor: pointer; text-decoration: none; }
+  button:active { background: #1d4ed8; }
+  .ikincil { background: #e5e7eb; color: #1d2433; margin-top: 10px; }
+  .durum { margin-top: 14px; font-size: 14px; color: #16a34a; min-height: 18px; }
+  label { display: block; text-align: left; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input, textarea { width: 100%; padding: 12px; border: 1px solid #d0d5dd; border-radius: 10px; font-size: 16px; font-family: inherit; }
+  textarea { min-height: 80px; resize: vertical; }
+  #qr { margin: 20px auto 10px; display: flex; justify-content: center; }
+  #olusanLink { font-size: 12px; color: #667085; word-break: break-all; margin-top: 8px; }
+  .gizli { display: none; }
+</style>
+</head>
+<body>
+
+<!-- Karekod okutulunca görünen ekran -->
+<div class="kart gizli" id="kopyalaEkrani">
+  <h1>Kopyalanacak metin</h1>
+  <div class="metin" id="metinKutusu"></div>
+  <button id="kopyalaBtn">Kopyala ve devam et</button>
+  <div class="durum" id="durum"></div>
+</div>
+
+<!-- Karekod oluşturma ekranı -->
+<div class="kart gizli" id="olusturEkrani">
+  <h1>Karekod Oluştur</h1>
+  <label for="girisMetin">Kopyalanacak metin</label>
+  <textarea id="girisMetin" placeholder="Örn: İndirim kodu: KIS2026"></textarea>
+  <label for="girisLink">Gidilecek link</label>
+  <input id="girisLink" type="url" placeholder="https://ornek.com">
+  <button id="olusturBtn" style="margin-top:18px">Karekodu oluştur</button>
+  <div id="sonuc" class="gizli">
+    <div id="qr"></div>
+    <div id="olusanLink"></div>
+    <button class="ikincil" id="indirBtn">Karekodu indir (PNG)</button>
+  </div>
+</div>
+
+<script>
+  const p = new URLSearchParams(location.search);
+  const metin = p.get("t");
+  const link = p.get("u");
+
+  // Yalnızca http/https linklere izin ver (güvenlik)
+  function linkGecerli(u) {
+    try { const x = new URL(u); return x.protocol === "http:" || x.protocol === "https:"; }
+    catch { return false; }
+  }
+
+  async function kopyala(yazi) {
+    try {
+      await navigator.clipboard.writeText(yazi);
+      return true;
+    } catch {
+      // Eski tarayıcılar için yedek yöntem
+      const ta = document.createElement("textarea");
+      ta.value = yazi; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, yazi.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  if (metin !== null && link && linkGecerli(link)) {
+    document.getElementById("kopyalaEkrani").classList.remove("gizli");
+    document.getElementById("metinKutusu").textContent = metin;
+    document.getElementById("kopyalaBtn").addEventListener("click", async () => {
+      const ok = await kopyala(metin);
+      const durum = document.getElementById("durum");
+      durum.style.color = ok ? "#16a34a" : "#dc2626";
+      durum.textContent = ok ? "Kopyalandı! Yönlendiriliyorsunuz..." : "Kopyalanamadı, metni elle kopyalayın.";
+      setTimeout(() => { location.href = link; }, ok ? 700 : 2500);
+    });
+  } else {
+    document.getElementById("olusturEkrani").classList.remove("gizli");
+    const taban = location.origin + location.pathname;
+
+    document.getElementById("olusturBtn").addEventListener("click", () => {
+      const t = document.getElementById("girisMetin").value;
+      const u = document.getElementById("girisLink").value.trim();
+      if (!t) { alert("Metin boş olamaz."); return; }
+      if (!linkGecerli(u)) { alert("Link https:// ile başlamalı."); return; }
+
+      const tamLink = taban + "?" + new URLSearchParams({ t: t, u: u }).toString();
+      const qrKutu = document.getElementById("qr");
+      qrKutu.innerHTML = "";
+      new QRCode(qrKutu, { text: tamLink, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+      document.getElementById("olusanLink").textContent = tamLink;
+      document.getElementById("sonuc").classList.remove("gizli");
+    });
+
+    document.getElementById("indirBtn").addEventListener("click", () => {
+      const kutu = document.getElementById("qr");
+      const img = kutu.querySelector("img");
+      const canvas = kutu.querySelector("canvas");
+      const src = (img && img.src && img.src.startsWith("data:")) ? img.src : canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = src; a.download = "karekod.png"; a.click();
+    });
+  }
+</script>
+</body>
+</html>
